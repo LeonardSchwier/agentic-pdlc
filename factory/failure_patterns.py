@@ -90,6 +90,23 @@ def existing_keys(repo, roadmap):
     return keys
 
 
+def add_to_roadmap(path, title, body):
+    with open(path, encoding="utf-8") as fh:
+        lines = fh.read().splitlines()
+    detail = " ".join(body.split())
+    item = f"- [ ] **{title}.** {detail}"
+    open_at = next((i for i, line in enumerate(lines) if line.strip().lower().startswith("## open")), None)
+    if open_at is None:
+        lines += ["", "## Open", "", item]
+    else:
+        end = next((i for i in range(open_at + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+        while end > open_at + 1 and not lines[end - 1].strip():
+            end -= 1
+        lines.insert(end, item)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+
 def file_issue(repo, title, body):
     gh("label", "create", LABEL, "-R", repo, "--color", "B60205", "--description", "Recurring CI failure to turn into a check", "--force")
     return gh("issue", "create", "-R", repo, "--title", title, "--label", LABEL, "--body-file", "-", input_text=body).strip()
@@ -126,8 +143,7 @@ def main(argv=None):
             env = dict(os.environ, FACTORY_ITEM_TITLE=title, FACTORY_ITEM_BODY=body)
             subprocess.run(args.roadmap_command, shell=True, check=True, env=env)
         elif use_roadmap:
-            with open(args.roadmap, "a", encoding="utf-8") as fh:
-                fh.write(f"\n### {title}\n\n{body}\n")
+            add_to_roadmap(args.roadmap, title, body)
         else:
             print(file_issue(args.repo, title, body))
     if use_roadmap and not args.roadmap_command:

@@ -13,6 +13,7 @@ sys.path.insert(0, FACTORY)
 
 import check_comments
 import check_pr_evidence
+import failure_patterns
 from comment_lexers import clike_spans, python_equivalent, python_spans, shell_spans
 
 def comments(text, spans):
@@ -173,6 +174,45 @@ class RepoTest(unittest.TestCase):
         self.assertIn("also pass without the fix", weak.stdout)
         with open(os.path.join(self.dir, "calc.py")) as fh:
             self.assertIn("a + b", fh.read())
+
+
+class RoadmapTest(unittest.TestCase):
+    def test_item_lands_at_the_end_of_the_open_section(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "ROADMAP.md")
+            with open(path, "w") as fh:
+                fh.write("# Roadmap\n\n## Open\n\n- [ ] **A.** a\n\n## Done\n\n- [x] **B.** b\n")
+            failure_patterns.add_to_roadmap(path, "Fix C", "line one\nline two")
+            with open(path) as fh:
+                text = fh.read()
+        self.assertEqual(
+            text,
+            "# Roadmap\n\n## Open\n\n- [ ] **A.** a\n- [ ] **Fix C.** line one line two\n\n## Done\n\n- [x] **B.** b\n",
+        )
+
+
+class EslintTest(unittest.TestCase):
+    def test_effects_are_banned_from_react_and_preact(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as d:
+            src = os.path.join(d, "a.js")
+            with open(src, "w") as fh:
+                fh.write(
+                    'import { useEffect } from "preact/hooks";\n'
+                    'import { useLayoutEffect } from "react";\n'
+                    "setTimeout(() => {}, 1);\n"
+                    "useEffect(() => {});\nuseLayoutEffect(() => {});\n"
+                )
+            config = os.path.join(d, "eslint.config.js")
+            with open(config, "w") as fh:
+                fh.write('import factory from "../eslint/index.js";\nexport default factory({ typescript: false });\n')
+            out = subprocess.run(
+                ["npx", "eslint", "--format", "json", "--config", config, src],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+            )
+            messages = json.loads(out.stdout)[0]["messages"]
+        self.assertEqual(sorted(m["line"] for m in messages), [1, 2, 3])
 
 
 class EvidenceTest(unittest.TestCase):

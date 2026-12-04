@@ -30,6 +30,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - run: python3 -m pip install pytest
       - uses: ./
         with:
           fix-proof-test-command: python3 -m unittest discover -s tests
