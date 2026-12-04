@@ -1,0 +1,47 @@
+name: agentic-pdlc failure patterns
+description: Turn CI failures that recur across pull requests into ROADMAP.md items, or issues when the repository has no ROADMAP.md
+inputs:
+  days:
+    description: How many days of failed runs to read
+    default: "14"
+  min-sources:
+    description: How many different pull requests or branches a failure needs before it counts as a pattern
+    default: "3"
+  roadmap:
+    description: Path of the roadmap file
+    default: ROADMAP.md
+  roadmap-command:
+    description: Command that adds one item to the roadmap; it gets FACTORY_ITEM_TITLE and FACTORY_ITEM_BODY
+    default: ""
+  token:
+    description: Token with actions read, issues write, contents write and pull-requests write
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        DAYS: ${{ inputs.days }}
+        MIN_SOURCES: ${{ inputs.min-sources }}
+        ROADMAP: ${{ inputs.roadmap }}
+        ROADMAP_COMMAND: ${{ inputs.roadmap-command }}
+      run: |
+        set -euo pipefail
+        python3 "$GITHUB_ACTION_PATH/../factory/failure_patterns.py" --days "$DAYS" --min-sources "$MIN_SOURCES" --roadmap "$ROADMAP" --roadmap-command "$ROADMAP_COMMAND" | tee "$RUNNER_TEMP/patterns.txt"
+        if [ -z "$ROADMAP_COMMAND" ] && [ -n "$(git status --porcelain -- "$ROADMAP")" ]; then
+          branch="factory/failure-patterns-$(date -u +%Y%m%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add -- "$ROADMAP"
+          git commit -m "chore(roadmap): add recurring CI failures as items"
+          git push origin "$branch"
+          {
+            printf '## Summary\n\nRecurring CI failures found by the failure-pattern job, added as roadmap items.\n\n## Evidence\n\n```\n$ python3 failure_patterns.py --days %s --min-sources %s\n' "$DAYS" "$MIN_SOURCES"
+            cat "$RUNNER_TEMP/patterns.txt"
+            printf '```\n'
+          } > "$RUNNER_TEMP/body.md"
+          gh pr create --title "chore(roadmap): add recurring CI failures as items" --body-file "$RUNNER_TEMP/body.md" --head "$branch"
+          gh pr merge "$branch" --auto --squash
+        fi

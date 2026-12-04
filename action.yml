@@ -1,0 +1,20 @@
+name: agentic-pdlc factory checks
+description: Deterministic must-pass checks for repositories built by coding agents
+inputs:
+  checks:
+    description: Comma-separated checks to run (comments, escape-hatches, evidence, fix-proof)
+    default: comments,escape-hatches,evidence,fix-proof
+  fix-proof-test-command:
+    description: Test command for fix-proof; {files} is replaced by the changed test files
+    default: ""
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        PR_BODY: ${{ github.event.pull_request.body }}
+        PR_TITLE: ${{ github.event.pull_request.title }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        CHECKS: ${{ inputs.checks }}
+        TEST_COMMAND: ${{ inputs.fix-proof-test-command }}
+      run: python3 "$GITHUB_ACTION_PATH/factory/run_checks.py" --checks "$CHECKS" --base "$BASE_SHA" --test-command "$TEST_COMMAND"
