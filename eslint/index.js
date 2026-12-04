@@ -15,7 +15,13 @@ export const rules = {
   ],
   "no-restricted-imports": [
     "error",
-    { paths: [{ name: "react", importNames: ["useEffect", "useLayoutEffect", "useInsertionEffect"], message: EFFECT_MESSAGE }] },
+    {
+      paths: ["react", "preact/hooks", "preact/compat"].map((name) => ({
+        name,
+        importNames: ["useEffect", "useLayoutEffect", "useInsertionEffect"],
+        message: EFFECT_MESSAGE,
+      })),
+    },
   ],
   "no-restricted-syntax": [
     "error",
