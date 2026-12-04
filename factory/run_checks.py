@@ -40,11 +40,11 @@ def main(argv=None):
         if name not in selected:
             continue
         if name in ("evidence", "fix-proof") and not is_pr:
-            print(f"::notice::{name}: runs on pull requests only")
+            print(f"::notice::{name}: runs on pull requests only", flush=True)
             continue
-        print(f"::group::{name}")
+        print(f"::group::{name}", flush=True)
         code = subprocess.run(command(name, args)).returncode
-        print("::endgroup::")
+        print("::endgroup::", flush=True)
         if code != 0:
             failed.append(name)
             print(f"::error::{name} failed")
