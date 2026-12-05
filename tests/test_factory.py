@@ -91,6 +91,8 @@ class RemovalTest(unittest.TestCase):
         self.assertTrue(check_comments.is_directive("// @vitest-environment jsdom"))
         self.assertTrue(check_comments.is_directive("# noqa: E402"))
         self.assertTrue(check_comments.is_directive("/* global document */"))
+        self.assertTrue(check_comments.is_directive("// nosemgrep: rule.id -- reason"))
+        self.assertTrue(check_comments.is_directive("# nosec B101"))
         self.assertFalse(check_comments.is_directive("/** Global state */"))
         self.assertFalse(check_comments.is_directive("// explains why"))
 
@@ -234,6 +236,10 @@ class EvidenceTest(unittest.TestCase):
         self.assertTrue(check_pr_evidence.problems("## Summary\nx\n"))
         self.assertTrue(check_pr_evidence.problems("## Evidence\n```\n$ npm test\n```\n"))
         self.assertTrue(check_pr_evidence.problems("## Evidence\nI ran the tests.\n"))
+
+    def test_hash_lines_inside_a_fence_are_output_not_headings(self):
+        body = "## Evidence\n\n```\n$ npm run test:server\n# tests 3\n# pass 3\n```\n\n## Risk\nlow\n"
+        self.assertEqual(check_pr_evidence.problems(body), [])
 
 
 class JavaScriptTest(unittest.TestCase):

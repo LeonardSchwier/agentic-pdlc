@@ -34,7 +34,7 @@ DIRECTIVE = re.compile(
     r"|prettier-ignore|svelte-ignore|istanbul ignore|c8 ignore|v8 ignore|@jsx|@flow\b|@license|@preserve"
     r"|[#@] sourceMappingURL|noqa|type:\s*ignore|pyright:|mypy:|pragma:|fmt:\s*(off|on|skip)|isort:|ruff:"
     r"|-\*-.*coding|shellcheck\s|ktlint-disable|@formatter:|noinspection|NOSONAR|#?region\b|#?endregion\b"
-    r"|biome-ignore|deno-)",
+    r"|biome-ignore|deno-|nosemgrep|nosec\b|NOLINT|pylint:|@phpstan-|phpcs:|rubocop:|@SuppressWarnings)",
     re.IGNORECASE,
 )
 
