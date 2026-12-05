@@ -1,6 +1,6 @@
 {
   "name": "agentic-pdlc",
-  "version": "1.0.0",
+  "version": "1.3.0",
   "description": "Deterministic checks and lint rules for repositories built by coding agents",
   "license": "MIT",
   "type": "module",
