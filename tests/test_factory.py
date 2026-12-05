@@ -93,6 +93,9 @@ class RemovalTest(unittest.TestCase):
         self.assertTrue(check_comments.is_directive("/* global document */"))
         self.assertTrue(check_comments.is_directive("// nosemgrep: rule.id -- reason"))
         self.assertTrue(check_comments.is_directive("# nosec B101"))
+        self.assertFalse(check_comments.is_directive("/// global settings live here"))
+        self.assertFalse(check_comments.is_directive("// exported so a test can reach it"))
+        self.assertTrue(check_comments.is_directive("/* exported helper */"))
         self.assertFalse(check_comments.is_directive("/** Global state */"))
         self.assertFalse(check_comments.is_directive("// explains why"))
 
@@ -136,6 +139,13 @@ class RepoTest(unittest.TestCase):
         result = self.run_tool("check_comments.py", "--fix")
         self.assertEqual(result.returncode, 1)
         self.assertIn("noqa", result.stdout)
+
+    def test_fix_removes_prose_next_to_a_kept_directive_in_shell(self):
+        self.write("run.sh", "#!/bin/sh\n# shellcheck disable=SC2034\nA=1\n# explain\necho hi\n")
+        result = self.run_tool("check_comments.py", "--fix")
+        self.assertIn("shellcheck", result.stdout)
+        with open(os.path.join(self.dir, "run.sh")) as fh:
+            self.assertEqual(fh.read(), "#!/bin/sh\n# shellcheck disable=SC2034\nA=1\necho hi\n")
 
     def test_escape_hatch_baseline_only_shrinks(self):
         skip = "@pytest." + "mark.skip\ndef test_a():\n    pass\n"

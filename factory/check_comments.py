@@ -42,7 +42,12 @@ DIRECTIVE = re.compile(
 def is_directive(comment):
     body = comment[4:] if comment.startswith("<!--") else comment
     body = re.sub(r"^[\s/*#!]+", "", body)
-    return bool(DIRECTIVE.match(body))
+    match = DIRECTIVE.match(body)
+    if not match:
+        return False
+    if re.match(r"(eslint|globals?|exported)\s", match.group(0)):
+        return comment.startswith("/*")
+    return True
 
 
 def utf16_to_index(text):
@@ -209,7 +214,7 @@ def verify(root, path, entry, new_text):
             again, _ = html_regions(new_text)
     except LexError:
         return False, None
-    return not again, None
+    return all(is_directive(new_text[a:b]) for a, b in again), None
 
 
 def line_of(text, offset):
