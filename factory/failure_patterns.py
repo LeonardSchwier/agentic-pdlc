@@ -90,14 +90,15 @@ def existing_keys(repo, roadmap):
     return keys
 
 
-def add_to_roadmap(path, title, body):
+def add_to_roadmap(path, title, body, section="Open"):
     with open(path, encoding="utf-8") as fh:
         lines = fh.read().splitlines()
     detail = " ".join(body.split())
     item = f"- [ ] **{title}.** {detail}"
-    open_at = next((i for i, line in enumerate(lines) if line.strip().lower().startswith("## open")), None)
+    heading = f"## {section}".lower()
+    open_at = next((i for i, line in enumerate(lines) if line.strip().lower().startswith(heading)), None)
     if open_at is None:
-        lines += ["", "## Open", "", item]
+        raise SystemExit(f"{path} has no '## {section}' section; pass --roadmap-section with the heading that holds open items")
     else:
         end = next((i for i in range(open_at + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
         while end > open_at + 1 and not lines[end - 1].strip():
@@ -118,6 +119,7 @@ def main(argv=None):
     parser.add_argument("--days", type=int, default=14)
     parser.add_argument("--min-sources", type=int, default=3)
     parser.add_argument("--roadmap", default="ROADMAP.md")
+    parser.add_argument("--roadmap-section", default="Open", help="the ## heading whose list holds open items")
     parser.add_argument("--roadmap-command", default="", help="command that adds an item; gets FACTORY_ITEM_TITLE and FACTORY_ITEM_BODY")
     parser.add_argument("--ignore-workflow", action="append", default=[])
     parser.add_argument("--dry-run", action="store_true")
@@ -143,7 +145,7 @@ def main(argv=None):
             env = dict(os.environ, FACTORY_ITEM_TITLE=title, FACTORY_ITEM_BODY=body)
             subprocess.run(args.roadmap_command, shell=True, check=True, env=env)
         elif use_roadmap:
-            add_to_roadmap(args.roadmap, title, body)
+            add_to_roadmap(args.roadmap, title, body, args.roadmap_section)
         else:
             print(file_issue(args.repo, title, body))
     if use_roadmap and not args.roadmap_command:

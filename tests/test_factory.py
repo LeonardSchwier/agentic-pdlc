@@ -191,6 +191,18 @@ class RoadmapTest(unittest.TestCase):
         )
 
 
+    def test_custom_section_and_missing_section(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "ROADMAP.md")
+            with open(path, "w") as fh:
+                fh.write("# Roadmap\n\n## Factory cleanup\n\n- [ ] **A.** a\n\n## Standing rules\n")
+            failure_patterns.add_to_roadmap(path, "Fix C", "c", "Factory cleanup")
+            with open(path) as fh:
+                self.assertIn("- [ ] **A.** a\n- [ ] **Fix C.** c\n\n## Standing rules", fh.read())
+            with self.assertRaises(SystemExit):
+                failure_patterns.add_to_roadmap(path, "Fix D", "d")
+
+
 class EslintTest(unittest.TestCase):
     def test_effects_are_banned_from_react_and_preact(self):
         with tempfile.TemporaryDirectory(dir=ROOT) as d:
