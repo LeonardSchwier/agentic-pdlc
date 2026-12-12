@@ -37,7 +37,7 @@ The practices come from Lauren Tan's talk "All Code Is Slop (Except Mine)" and Z
 | --- | --- | --- |
 | `comments` | any comment in `.py .rs .kt .kts .sh .css .html .ts .tsx .js .jsx .mjs .cjs .svelte` files, including doc comments, docstrings and suppressions | `--fix` deletes them and proves the parsed code is unchanged; it leaves tool directives in place for you to move into config |
 | `escape-hatches` | skipped or focused tests, sleeps in tests, ignored failures in CI and scripts | fix the cause; existing instances go into `.factory/baseline.json`, which may only shrink |
-| `evidence` | the PR body has no `## Evidence` section with a `$ command` and its output | paste what you ran and what it printed |
+| `evidence` | the PR body has no `## Evidence` section with a `$ command` and its output | paste what you ran and what it printed; skipped for pull requests authored by `dependabot[bot]`, decided from the author login in the event payload and never from PR text |
 | `fix-proof` | a `fix:` PR without a test that fails on the base code and passes on the PR | write the test that reproduces the bug |
 | ESLint `agentic-pdlc/eslint` | timers, effects or `any` outside designated modules | the message names the alternative; existing instances go into ESLint's `eslint-suppressions.json` |
 
