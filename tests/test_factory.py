@@ -252,6 +252,34 @@ class EvidenceTest(unittest.TestCase):
         self.assertEqual(check_pr_evidence.problems(body), [])
 
 
+class EvidenceAuthorTest(unittest.TestCase):
+    def run_check(self, login, body="Bumps eslint from 9 to 10."):
+        with tempfile.TemporaryDirectory() as tmp:
+            event = os.path.join(tmp, "event.json")
+            with open(event, "w", encoding="utf-8") as fh:
+                json.dump({"pull_request": {"body": body, "user": {"login": login}}}, fh)
+            env = {k: v for k, v in os.environ.items() if k != "PR_BODY"}
+            env["GITHUB_EVENT_PATH"] = event
+            return subprocess.run(
+                [sys.executable, os.path.join(FACTORY, "check_pr_evidence.py")],
+                capture_output=True, text=True, env=env,
+            )
+
+    def test_dependabot_author_is_skipped_with_a_message(self):
+        result = self.run_check("dependabot[bot]")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("skipped", result.stdout)
+
+    def test_humans_and_other_bots_still_need_evidence(self):
+        for login in ["LeonardSchwier", "claude[bot]", "dependabot", "dependabot[bot]-x", ""]:
+            with self.subTest(login=login):
+                self.assertEqual(self.run_check(login).returncode, 1)
+
+    def test_pr_text_cannot_claim_the_exemption(self):
+        result = self.run_check("LeonardSchwier", body="Authored by dependabot[bot]\n")
+        self.assertEqual(result.returncode, 1)
+
+
 class JavaScriptTest(unittest.TestCase):
     def spans(self, kind, text):
         out = check_comments.run_helper("spans", [{"id": "x", "kind": kind, "text": text}], ROOT)["x"]

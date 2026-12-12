@@ -20,6 +20,18 @@ def load_body():
     return ""
 
 
+EXEMPT_AUTHOR = "dependabot[bot]"
+
+
+def pr_author():
+    event_path = os.environ.get("GITHUB_EVENT_PATH")
+    if event_path and os.path.exists(event_path):
+        with open(event_path, encoding="utf-8") as fh:
+            user = (json.load(fh).get("pull_request") or {}).get("user") or {}
+            return user.get("login") or ""
+    return ""
+
+
 def evidence_section(body):
     lines = body.splitlines()
     in_fence = False
@@ -58,6 +70,9 @@ def problems(body):
 
 
 def main():
+    if pr_author() == EXEMPT_AUTHOR:
+        print(f"evidence check skipped: the PR author is {EXEMPT_AUTHOR}, whose PR body is generated and cannot carry evidence")
+        return 0
     found = problems(load_body())
     if not found:
         print("evidence check passed")
