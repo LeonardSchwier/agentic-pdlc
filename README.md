@@ -109,7 +109,7 @@ jobs:
           token: ${{ secrets.FACTORY_TOKEN }}
 ```
 
-With a `ROADMAP.md`, new items are appended in a pull request that merges itself once its checks pass. Pull requests opened with the default `GITHUB_TOKEN` do not start other workflows, so pass a token that does. Repositories that manage their roadmap with their own tool pass `roadmap-command`, which receives `FACTORY_ITEM_TITLE` and `FACTORY_ITEM_BODY`. Without a roadmap, each pattern becomes an issue labelled `failure-pattern`.
+With a `ROADMAP.md`, new items are added as `- [ ] **Title.** ...` at the end of the `## Open` section (set `roadmap-section` for another heading; the job fails rather than guess when the heading is missing) in a pull request that merges itself once its checks pass. Pull requests opened with the default `GITHUB_TOKEN` do not start other workflows, so pass a token that does. Repositories that manage their roadmap with their own tool pass `roadmap-command`, which receives `FACTORY_ITEM_TITLE` and `FACTORY_ITEM_BODY`. Without a roadmap, each pattern becomes an issue labelled `failure-pattern`.
 
 ## Versions
 

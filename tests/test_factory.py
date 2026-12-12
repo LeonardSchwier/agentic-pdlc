@@ -13,6 +13,7 @@ sys.path.insert(0, FACTORY)
 
 import check_comments
 import check_pr_evidence
+import failure_patterns
 from comment_lexers import clike_spans, python_equivalent, python_spans, shell_spans
 
 def comments(text, spans):
@@ -90,6 +91,11 @@ class RemovalTest(unittest.TestCase):
         self.assertTrue(check_comments.is_directive("// @vitest-environment jsdom"))
         self.assertTrue(check_comments.is_directive("# noqa: E402"))
         self.assertTrue(check_comments.is_directive("/* global document */"))
+        self.assertTrue(check_comments.is_directive("// nosemgrep: rule.id -- reason"))
+        self.assertTrue(check_comments.is_directive("# nosec B101"))
+        self.assertFalse(check_comments.is_directive("/// global settings live here"))
+        self.assertFalse(check_comments.is_directive("// exported so a test can reach it"))
+        self.assertTrue(check_comments.is_directive("/* exported helper */"))
         self.assertFalse(check_comments.is_directive("/** Global state */"))
         self.assertFalse(check_comments.is_directive("// explains why"))
 
@@ -134,6 +140,13 @@ class RepoTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("noqa", result.stdout)
 
+    def test_fix_removes_prose_next_to_a_kept_directive_in_shell(self):
+        self.write("run.sh", "#!/bin/sh\n# shellcheck disable=SC2034\nA=1\n# explain\necho hi\n")
+        result = self.run_tool("check_comments.py", "--fix")
+        self.assertIn("shellcheck", result.stdout)
+        with open(os.path.join(self.dir, "run.sh")) as fh:
+            self.assertEqual(fh.read(), "#!/bin/sh\n# shellcheck disable=SC2034\nA=1\necho hi\n")
+
     def test_escape_hatch_baseline_only_shrinks(self):
         skip = "@pytest." + "mark.skip\ndef test_a():\n    pass\n"
         self.write("tests/test_a.py", skip)
@@ -175,6 +188,57 @@ class RepoTest(unittest.TestCase):
             self.assertIn("a + b", fh.read())
 
 
+class RoadmapTest(unittest.TestCase):
+    def test_item_lands_at_the_end_of_the_open_section(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "ROADMAP.md")
+            with open(path, "w") as fh:
+                fh.write("# Roadmap\n\n## Open\n\n- [ ] **A.** a\n\n## Done\n\n- [x] **B.** b\n")
+            failure_patterns.add_to_roadmap(path, "Fix C", "line one\nline two")
+            with open(path) as fh:
+                text = fh.read()
+        self.assertEqual(
+            text,
+            "# Roadmap\n\n## Open\n\n- [ ] **A.** a\n- [ ] **Fix C.** line one line two\n\n## Done\n\n- [x] **B.** b\n",
+        )
+
+
+    def test_custom_section_and_missing_section(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "ROADMAP.md")
+            with open(path, "w") as fh:
+                fh.write("# Roadmap\n\n## Factory cleanup\n\n- [ ] **A.** a\n\n## Standing rules\n")
+            failure_patterns.add_to_roadmap(path, "Fix C", "c", "Factory cleanup")
+            with open(path) as fh:
+                self.assertIn("- [ ] **A.** a\n- [ ] **Fix C.** c\n\n## Standing rules", fh.read())
+            with self.assertRaises(SystemExit):
+                failure_patterns.add_to_roadmap(path, "Fix D", "d")
+
+
+class EslintTest(unittest.TestCase):
+    def test_effects_are_banned_from_react_and_preact(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as d:
+            src = os.path.join(d, "a.js")
+            with open(src, "w") as fh:
+                fh.write(
+                    'import { useEffect } from "preact/hooks";\n'
+                    'import { useLayoutEffect } from "react";\n'
+                    "setTimeout(() => {}, 1);\n"
+                    "useEffect(() => {});\nuseLayoutEffect(() => {});\n"
+                )
+            config = os.path.join(d, "eslint.config.js")
+            with open(config, "w") as fh:
+                fh.write('import factory from "../eslint/index.js";\nexport default factory({ typescript: false });\n')
+            out = subprocess.run(
+                ["npx", "eslint", "--format", "json", "--config", config, src],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+            )
+            messages = json.loads(out.stdout)[0]["messages"]
+        self.assertEqual(sorted(m["line"] for m in messages), [1, 2, 3])
+
+
 class EvidenceTest(unittest.TestCase):
     def test_requires_command_with_output(self):
         good = "## Summary\nx\n\n## Evidence\n```\n$ npm test\n3 passed\n```\n"
@@ -182,6 +246,10 @@ class EvidenceTest(unittest.TestCase):
         self.assertTrue(check_pr_evidence.problems("## Summary\nx\n"))
         self.assertTrue(check_pr_evidence.problems("## Evidence\n```\n$ npm test\n```\n"))
         self.assertTrue(check_pr_evidence.problems("## Evidence\nI ran the tests.\n"))
+
+    def test_hash_lines_inside_a_fence_are_output_not_headings(self):
+        body = "## Evidence\n\n```\n$ npm run test:server\n# tests 3\n# pass 3\n```\n\n## Risk\nlow\n"
+        self.assertEqual(check_pr_evidence.problems(body), [])
 
 
 class JavaScriptTest(unittest.TestCase):

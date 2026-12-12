@@ -22,16 +22,22 @@ def load_body():
 
 def evidence_section(body):
     lines = body.splitlines()
-    for i, line in enumerate(lines):
-        m = HEADING.match(line)
-        if m and m.group(1).strip().lower().startswith("evidence"):
-            section = []
-            for rest in lines[i + 1:]:
-                if HEADING.match(rest) and not rest.startswith("###"):
-                    break
-                section.append(rest)
-            return "\n".join(section)
-    return None
+    in_fence = False
+    start = None
+    section = []
+    for line in lines:
+        is_fence = line.lstrip().startswith("```")
+        heading = None if in_fence or is_fence else HEADING.match(line)
+        if start is None:
+            if heading and heading.group(1).strip().lower().startswith("evidence"):
+                start = True
+        elif heading and not line.startswith("###"):
+            break
+        else:
+            section.append(line)
+        if is_fence:
+            in_fence = not in_fence
+    return "\n".join(section) if start else None
 
 
 def problems(body):

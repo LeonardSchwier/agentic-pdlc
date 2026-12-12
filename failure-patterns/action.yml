@@ -10,6 +10,9 @@ inputs:
   roadmap:
     description: Path of the roadmap file
     default: ROADMAP.md
+  roadmap-section:
+    description: The level-2 heading in the roadmap whose list holds open items
+    default: Open
   roadmap-command:
     description: Command that adds one item to the roadmap; it gets FACTORY_ITEM_TITLE and FACTORY_ITEM_BODY
     default: ""
@@ -26,9 +29,10 @@ runs:
         MIN_SOURCES: ${{ inputs.min-sources }}
         ROADMAP: ${{ inputs.roadmap }}
         ROADMAP_COMMAND: ${{ inputs.roadmap-command }}
+        ROADMAP_SECTION: ${{ inputs.roadmap-section }}
       run: |
         set -euo pipefail
-        python3 "$GITHUB_ACTION_PATH/../factory/failure_patterns.py" --days "$DAYS" --min-sources "$MIN_SOURCES" --roadmap "$ROADMAP" --roadmap-command "$ROADMAP_COMMAND" | tee "$RUNNER_TEMP/patterns.txt"
+        python3 "$GITHUB_ACTION_PATH/../factory/failure_patterns.py" --days "$DAYS" --min-sources "$MIN_SOURCES" --roadmap "$ROADMAP" --roadmap-section "$ROADMAP_SECTION" --roadmap-command "$ROADMAP_COMMAND" | tee "$RUNNER_TEMP/patterns.txt"
         if [ -z "$ROADMAP_COMMAND" ] && [ -n "$(git status --porcelain -- "$ROADMAP")" ]; then
           branch="factory/failure-patterns-$(date -u +%Y%m%d)"
           git config user.name "github-actions[bot]"
