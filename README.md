@@ -101,10 +101,10 @@ python3 node_modules/agentic-pdlc/factory/evidence.py "npm test" "npm run lint" 
 ### ESLint
 
 ```sh
-npm install --save-dev https://github.com/LeonardSchwier/agentic-pdlc/archive/refs/tags/v1.4.0.tar.gz
+npm install --save-dev https://github.com/LeonardSchwier/agentic-pdlc/releases/download/v1.4.0/agentic-pdlc-1.4.0.tgz
 ```
 
-Install the release archive, not the git repository: npm 12 refuses git dependencies unless `--allow-git` is set, and the lockfile records the archive's integrity hash.
+Install the package file from the release, not the git repository: npm 12 refuses git dependencies unless `--allow-git` is set. The lockfile records the integrity hash of this file. GitHub can regenerate its automatic source archives, and their hash can then change.
 
 ```js
 import factory from "agentic-pdlc/eslint";
