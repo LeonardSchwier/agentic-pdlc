@@ -2,6 +2,7 @@
 import argparse
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -35,7 +36,7 @@ def default_test_command(root, files):
 
 
 def run_tests(command, files, root):
-    cmd = command.replace("{files}", " ".join(files))
+    cmd = command.replace("{files}", " ".join(shlex.quote(name) for name in files))
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
     proc = subprocess.run(cmd, cwd=root, shell=True, capture_output=True, text=True, env=env)
     tail = "\n".join((proc.stdout + proc.stderr).strip().splitlines()[-8:])
