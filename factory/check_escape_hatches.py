@@ -54,6 +54,17 @@ RULES = [
         ),
         "message": "This makes a failing step look green. Let the step fail; if a command legitimately exits non-zero, test for the exact exit code you expect.",
     },
+    {
+        "id": "masked-exit-status",
+        "scope": "ci",
+        "unless_file": re.compile(r"\bpipefail\b|^\s*shell:\s*bash\b", re.MULTILINE),
+        "pattern": re.compile(
+            r"(?:\bnpm\s+(?:run\s+)?test\b|\bnpx\s+(?:vitest|jest|playwright)\b|\bpytest\b|\bunittest\b"
+            r"|\bcargo\s+(?:test|clippy|check|build)\b|\bgo\s+test\b|\bgradlew\s+\w|\bmake\s+(?:test|check)\b)"
+            r"[^|#]*(?<!\|)\|(?!\|)\s*(?:tee|grep|head|tail|sed|awk|cut|sort|wc)\b"
+        ),
+        "message": "A pipe returns the exit status of its last command, so a failed test or build looks green. Add `set -o pipefail`, or write the output to a file and print the part you need.",
+    },
 ]
 
 
@@ -76,7 +87,10 @@ def scan(root):
         except (UnicodeDecodeError, FileNotFoundError):
             continue
         is_test = bool(TEST_PATH.search(path))
+        text = "\n".join(lines)
         for rule in RULES:
+            if "unless_file" in rule and rule["unless_file"].search(text):
+                continue
             if rule["scope"] == "test" and not is_test:
                 continue
             if rule["scope"] == "ci" and not is_ci_file(path, lang):

@@ -2,8 +2,8 @@ name: agentic-pdlc factory checks
 description: Deterministic must-pass checks for repositories built by coding agents
 inputs:
   checks:
-    description: Comma-separated checks to run (comments, escape-hatches, evidence, fix-proof)
-    default: comments,escape-hatches,evidence,fix-proof
+    description: Comma-separated checks to run (comments, escape-hatches, baselines, evidence, fix-proof, health, docs)
+    default: comments,escape-hatches,baselines,evidence,fix-proof
   fix-proof-test-command:
     description: Test command for fix-proof; {files} is replaced by the changed test files
     default: ""
